@@ -1,0 +1,137 @@
+<div class="row">
+    <div class="col-md-12" style="vertical-align: middle;">
+        <form id="searchForm" class="searchForm" style="padding: 0 0 15px 0;" action="/rank/" method="get">
+            <input id="query" class="form-control" type="text" name="q" value="{SRC}" />&nbsp;
+            <input id="srcBtn" class="btn btn-info" type="submit" value="Find">&nbsp;
+            <input type="button" class="btn btn-warning" style="display:{SEARCH_DISPLAY}" onclick="parent.location='/rank'" value="Reset">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+            <input id="csvBtn" type="button" class="btn" style="display: inline-block" value="Download CSV">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+            <span style="">Total Records:&nbsp;<b>{TOTAL_RECORDS}</b></span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+            <span style="">Domain Matches:&nbsp;<b>{DOMAINS_MATCHED}</b></span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+            <span style="">Product Matches:&nbsp;<b>{PRODUCT_MATCHED}</b></span>
+        </form>
+    </div>
+    <!--
+    <div class="col-md-3 pull-right" style="vertical-align: middle; padding: 0;">
+        <div class="paginate pull-right">
+            <ul class="pagination-lg pg-top"></ul>
+        </div>
+    </div>
+    -->
+</div>
+<div class="table-responsive">
+    <table id="fundingsTable" class="tablesorter table table-striped table-hover">
+        <thead>
+            <th>Keyword</th>
+            <th>Rank</th>
+            <th nowrap>URL Checked</th>
+            <th>Landing Page</th>
+            <th>{HEADER_COL_PRODUCT}</th>
+            <th title="Sort by Date of Check" onclick="return cSort('t1.DateStamp', '{SORT_DIRECTION}');" class="cpointer">Date of Check <span class="pull-right">{DIRECTION_SMBL}</span></th>
+        </thead>
+        <tbody>
+            {DATA_ROWS}
+        </tbody>
+    </table>
+</div>
+<div class="paginate">
+    <ul class="pagination-lg"></ul>
+</div>
+
+<script type="text/javascript">
+$(document).ready(function() {
+    var loc = window.location;
+    var path = loc.pathname;
+    var qStr = loc.search;
+
+    $('.pagination-lg').twbsPagination({
+        totalPages: {TOTAL_PAGES},
+        visiblePages: 10,
+        startPage: {START_PAGE},
+        first: "<<",
+        prev: "<",
+        next: ">",
+        last: ">>",
+        onPageClick: function(event, page){
+            var uri = qStr.replace(/page=(\d+)+/, "");
+            var s = (uri !== "" ? "&" + uri.replace(/(&?\??)/, "") : "");
+            location = path.replace(/\/$/, "") + "/?page=" + page + uniqueAmpersand(s);
+        }
+    });
+
+    $("#srcBtn").prop('disabled', true);
+    $("#query").keyup(function() {
+        $("#srcBtn").prop('disabled', ($(this).val() ? false : true));
+    });
+
+    $("#query").focus(function() {
+        $(this).val('');
+
+    });
+
+    $("#query").autocomplete({
+        serviceUrl: "/ajax_search/",
+        minChars: 2,
+        delimiter: /(,|;)\s*/,
+        maxHeight: 500,
+        width: 1140,
+        zIndex: 9999,
+        deferRequestBy: 300,
+        onSelect: function(suggestion) {
+            if (suggestion.data[0]) {
+                location = "/rank/" + suggestion.data[0];
+            }
+            else {
+                location = "/rank/?q=" + suggestion.data[1];
+            }
+        }
+    });
+
+    $("#csvBtn").click(function() {
+        location = "/download_csv/?url=" + encodeURIComponent(loc.href);
+    });
+
+    $("#productOnly").click(function() {
+        if (qStr) {
+            var url = loc.href + "&product=1";
+            location = uniqueAmpersand(url);
+        }
+        else {
+            location = path.replace(/\/$/, "") + "/?product=1";
+        }
+
+        return false;
+    });
+
+    $("#productOnlyUnset").click(function() {
+        if (qStr) {
+            location = loc.href.replace(/product=1/, "");
+        }
+        else {
+            location = loc.href.replace("/?product=1", "");
+        }
+
+        return false;
+    });
+
+    cSort = function(field, dir) {
+        if (qStr) {
+            if (!qStr.match(/field=.*&sort=/)) {
+                var url = loc.href + "&field=" + field + "&sort=" + dir;
+                location = uniqueAmpersand(url);
+            }
+            else {
+                location = loc.href.replace(/field=.*&sort=(asc|desc)/, "field=" + field + "&sort=" + dir);
+            }
+        }
+        else {
+            location = path.replace(/\/$/, "") + "/?field=" + field + '&sort=' + dir;
+        }
+
+        return true;
+    }
+
+    uniqueAmpersand = function(str) {
+        return str.replace(/(&)(?=\1)/gi, "");
+    }
+});
+</script>

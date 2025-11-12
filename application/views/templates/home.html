@@ -1,0 +1,142 @@
+<!-- <h4>Google Scraper</h4>
+<div class="hline"></div> -->
+<div class="col-md-12 center">
+    <h3>Remaining keywords</h3>
+</div>
+<div id="remainingKeywords" class="col-md-12 center">
+    {REMAINING_KEYWORDS}
+</div>
+<div class="col-md-12 center">
+    <h3>Upload Source CSV Files</h3>
+    <span><a href="" data-toggle="modal" data-target="#modalNoticeFormat">Files format notice</a></span>
+</div>
+<form id="launchForm" class="csvForm" action="/" method="post" enctype="multipart/form-data">
+    <div class="row clearfix center">
+        <div class="file-upload grn" style="float: left;">
+            <label>
+                <input id="KeywordsSource" name="KeywordsFile" type="file">
+                <span>Keywords</span>
+            </label>
+        </div>
+        
+        <div class="file-upload ylw" style="float: right;">
+            <label>
+                <input id="DomainsSource" name="DomainsFile" type="file">
+                <span>Domains</span>
+            </label>
+        </div>
+    </div>
+    <span id="fileKwds" class="row clearfix center" style="float: left;"></span>
+    <span id="fileDmns" class="row clearfix center" style="float: right;"></span>
+    <hr style="margin: 20px 0 20px 0;">
+    <div class="row clearfix center">
+        <button id="start" type="submit" class="btn btn-primary">Start Scraper</button>
+        <button id="stop" class="btn btn-danger" style="display: none;">Stop Scraper</button>
+    </div>
+</form>
+<div style="height: 102px;">
+    <div id="spinner" class="col-md-12 center" style="display: none;"><img src="{IMG_URI}spinner.gif" alt="Loading..."></div>
+    <div id="delay" style="padding-top: 35px; display: none;" class="col-md-12 center">RANDOM DELAY</div>
+</div>
+<div id="rows" class="col-md-12 center"></div>
+<div id="serp_urls" class="col-md-12 center"></div>
+<div id="modalNoticeFormat" class="modal fade" role="dialog">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+                <h4 class="modal-title">Files format notice</h4>
+            </div>
+            <div class="modal-body">
+                <p>Both files with Keywords and Domains must be in CSV format.</p>
+                <p>The list must be in one column, where every Keyword or Domain is placed on a new line.</p>
+                <p>Examples:</p>
+                <p><img src="{IMG_URI}notice_format_kwds.png" title="Keywords CSV format" ></p>
+                <p><img src="{IMG_URI}notice_format_dmns.png" title="Domains CSV format"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="text/javascript">
+$(document).ready(function() {
+    var timer;
+    var timer_is_on = 0;
+    var loading = $('#spinner').hide();
+    var delay = $('#delay').hide();
+    
+    function run(form_data) {
+        xhr = $.ajax({
+            url: "/ajax_launch/",
+            type: "post",
+            dataType: "json",
+            cache: false,
+            contentType: false,
+            processData: false,
+            data: form_data,
+            success: function(data) {
+                if (data[0] === "end") {
+                    window.location.replace("/completed/");
+                    return false;
+                }
+                
+                $("#remainingKeywords").html(data[0]);
+                $("#rows").html(data[1]);
+                $("#serp_urls").html(data[2]);
+            },
+            complete: function() {
+                timer = setTimeout(run, Math.floor((Math.random() * (3000 - 1000 + 1) + 1000) + 1));
+            }
+        });
+    };
+    
+    $("#launchForm").submit(function(f) {
+        f.preventDefault();
+        var file_data_kwds = $("#KeywordsSource").prop("files")[0];
+        var file_data_dmns = $("#DomainsSource").prop("files")[0];
+        var form_data = new FormData();
+        form_data.append("KeywordsFile", file_data_kwds);
+        form_data.append("DomainsFile", file_data_dmns);
+        $("#start").hide();
+        $("#stop").show();
+        $("#msg").hide();
+        
+        if (!timer_is_on) {
+            timer_is_on = 1;
+            run(form_data);
+        }
+    });
+    
+    $("#stop").click(function(f) {
+        f.preventDefault();
+        $("#start").show();
+        $("#stop").hide();
+        xhr.abort();
+        clearTimeout(timer);
+        timer_is_on = 0;
+    });
+
+    $(document)
+    .ajaxStart(function () {
+        loading.show();
+        delay.hide();
+    })
+    .ajaxStop(function () {
+        loading.hide();
+        delay.show();
+    });
+    
+    $("#KeywordsSource").change(function(){
+        var filename = $(this).val().replace(/.*\\/, "");
+        $("#fileKwds").html("Selected: <b>" + filename + "</b>");
+    });
+    
+    $("#DomainsSource").change(function(){
+        var filename = $(this).val().replace(/.*\\/, "");
+        $("#fileDmns").html("Selected: <b>" + filename + "</b>");
+    });
+});
+</script>
