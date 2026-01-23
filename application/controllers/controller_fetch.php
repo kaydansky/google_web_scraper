@@ -86,7 +86,7 @@ class ControllerFetch extends ModelDatabase {
         $this->find = array ('{FIELD}', '{SORT}');
         $this->replace = array($this->field ?: 't1.DateStamp', $this->sort ?: 'desc');
         $this->setupQueries();
-
+        
         $q1 = $this->read($this->queryDomainsMatched, $this->arrayPdo, 0, $this->find, $this->replace, true);
         $this->domainsMatched = $q1[0]['DomainsMatched'];
         
@@ -148,7 +148,7 @@ class ControllerFetch extends ModelDatabase {
     }
     
     private function setupQueries() {
-        $this->arrayPdo = null;
+        $this->arrayPdo = array(); // Initialize as empty array instead of null
         
         if ($this->keywordID) {
             if ($this->product) {
